@@ -73,6 +73,8 @@
   .msg.err{display:block;background:var(--red);color:var(--redT);border:1px solid #f4c7c2}
   .msg.info{display:block;background:#eef3fb;color:#3b5f9a;border:1px solid #d6e2f3}
 
+  .suggest{margin:8px 0 0 8px}
+
   /* KPIs */
   .strip{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:22px 2px 12px;flex-wrap:wrap}
   .strip h2{font-size:17px;margin:0;font-weight:700}
@@ -232,7 +234,7 @@
 </main>
 
 <script>
-  var caseType = 'Insurance', results = [], selected = null, timer = null;
+  var caseType = 'Insurance', results = [], selected = null, timer = null, options = null;
   var $ = function (id) { return document.getElementById(id); };
   var FIELDS = ['city','procedure','nearby','ga','coverage','sublimit','copay','ready','paysDed','weightNeed','patient','lead','insurer','tpa','pcs'];
 
@@ -257,12 +259,34 @@
 
   function clearResults() { results = []; selected = null; $('resultsCard').style.display = 'none'; $('submitCard').style.display = 'none'; $('kpis').innerHTML = ''; $('msg2').className = 'msg'; }
 
+  /** City and Procedure must be names from the lists: anything else has no past data and would give a wrong result. */
+  function checkName(id) {
+    var list = options[id], typed = $(id).value.trim(), low = typed.toLowerCase();
+    var exact = list.filter(function (n) { return n.toLowerCase() === low; })[0];
+    if (exact) { $(id).value = exact; return true; }
+    var words = low.split(/\s+/);
+    var close = list.filter(function (n) { var t = n.toLowerCase(); return words.every(function (w) { return t.indexOf(w) >= 0; }); }).slice(0, 12);
+    var what = id === 'city' ? 'city' : 'procedure';
+    clearResults();
+    show($('msg1'), 'err', close.length ? '"' + typed + '" is not a full ' + what + ' name. Pick one:' : 'No ' + what + ' called "' + typed + '" in the list. Clear the box and pick one from the list.');
+    close.forEach(function (n) {
+      var b = document.createElement('button');
+      b.type = 'button'; b.className = 'btn ghost small suggest'; b.textContent = n;
+      b.addEventListener('click', function () { $(id).value = n; find(); });
+      $('msg1').appendChild(b);
+    });
+    return false;
+  }
+
   function ready() { var f = form(); return f.city && f.procedure && (caseType === 'Cash' || f.coverage); }
   function autoFind() { clearTimeout(timer); if (ready()) timer = setTimeout(find, 700); }
 
   function find() {
     var f = form();
     if (!ready()) { show($('msg1'), 'err', 'Fill City, Procedure' + (caseType === 'Cash' ? '' : ' and Coverage') + '.'); return; }
+    if (!options) { show($('msg1'), 'info', 'The city and procedure lists are still loading. Try again in a few seconds.'); return; }
+    if (!checkName('city') || !checkName('procedure')) return;
+    f = form();
     $('findBtn').disabled = true; show($('msg1'), 'info', 'Checking hospitals...'); $('progress').classList.add('on');
     API.run.withSuccessHandler(function (res) {
       $('findBtn').disabled = false; $('progress').classList.remove('on');
@@ -270,7 +294,7 @@
       results = res.results;
       if (!results.length) { show($('msg1'), 'err', 'No hospitals found in this city. Try "Include nearby hospitals" = Yes.'); clearResults(); return; }
       var g = results.filter(function (x) { return x.result === 'GREEN'; }).length;
-      show($('msg1'), 'ok', results.length + ' hospitals checked: ' + g + ' GREEN, ' + (results.length - g) + ' need COPS.');
+      show($('msg1'), 'ok', results.length + ' hospitals checked: ' + g + ' GREEN, ' + (results.length - g) + ' need COPS.' + (results[0].bill ? '' : ' There is no past bill data for this procedure, so COPS must check it.'));
       render(); pick(results[0].hospital);
     }).withFailureHandler(function (e) { $('findBtn').disabled = false; $('progress').classList.remove('on'); show($('msg1'), 'err', e.message || String(e)); }).suggestForForm(f);
   }
@@ -321,6 +345,7 @@
 
   function submit() {
     if (!selected) { show($('msg2'), 'err', 'Pick a hospital in the list.'); return; }
+    if (!checkName('city') || !checkName('procedure')) return;
     if (!$('pcs').value) { show($('msg2'), 'err', 'Pick your name (PCS Executive) at the top.'); return; }
     if (selected.rank !== 1 && !$('reasonNotTop').value.trim()) { show($('msg2'), 'err', 'Give a reason for not picking the top suggestion.'); return; }
     $('submitBtn').disabled = true; show($('msg2'), 'info', 'Submitting...');
@@ -360,6 +385,7 @@
   $('refreshMine').addEventListener('click', loadMine);
 
   API.run.withSuccessHandler(function (o) {
+    options = { city: o.cities, procedure: o.procedures };
     $('pcs').innerHTML = '<option></option>' + o.team.map(function (c) { return '<option>' + esc(c) + '</option>'; }).join('');
     if (o.userName) { $('pcs').value = o.userName; $('pcs').disabled = true; }
     var links = [];
