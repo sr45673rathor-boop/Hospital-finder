@@ -71,7 +71,7 @@ var API = (function () {
     gate.setAttribute('aria-label', 'Sign in');
     gate.style.cssText = 'position:fixed;inset:0;z-index:100;display:none;place-items:center;padding:16px;background:rgba(15,34,51,.55)';
     gate.innerHTML = '<div style="background:#fff;border-radius:14px;padding:28px;max-width:380px;width:100%;box-sizing:border-box;text-align:center">' +
-      '<h2 style="margin:0 0 8px;font-size:19px">Hexa Health</h2><p id="signinMsg" role="status" style="margin:0 0 18px;color:#4a5d70"></p>' +
+      '<img src="icon.svg" alt="" width="52" height="52" style="display:block;margin:0 auto 10px"><h2 style="margin:0 0 8px;font-size:19px">Hexa Health Finder</h2><p id="signinMsg" role="status" style="margin:0 0 18px;color:#4a5d70"></p>' +
       '<form id="signinForm" style="margin:0">' +
       '<input id="signinEmail" type="email" required autocomplete="email" aria-label="Work email" placeholder="name@company.com" style="' + input + '">' +
       '<input id="signinCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" aria-label="6-digit code" placeholder="6-digit code" style="' + input + 'text-align:center;letter-spacing:4px">' +
