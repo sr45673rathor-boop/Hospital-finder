@@ -387,7 +387,7 @@
   API.run.withSuccessHandler(function (o) {
     options = { city: o.cities, procedure: o.procedures };
     $('pcs').innerHTML = '<option></option>' + o.team.map(function (c) { return '<option>' + esc(c) + '</option>'; }).join('');
-    if (o.userName) { $('pcs').value = o.userName; $('pcs').disabled = true; }
+    if (o.userName) { $('pcs').value = o.userName; $('pcs').disabled = !o.admin; }   // PCS are locked to their own name; an Admin can pick anyone
     var links = [];
     if (o.copsUrl) links.push('<a href="' + esc(o.copsUrl) + '" target="_blank" style="color:#fff;font-weight:600">Open COPS Review sheet (view only)</a>');
     if (o.user) links.push('<span style="opacity:.85">Signed in as ' + esc(o.user) + '</span>');
